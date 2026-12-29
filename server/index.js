@@ -29,6 +29,31 @@ const hasStaticBuild = fs.existsSync(distIndex);
 
 app.disable('x-powered-by');
 
+// Allow a separately hosted frontend (e.g. Vercel) to call /api/* when
+// CORS_ORIGIN is configured (comma-separated origins, or "*").
+const allowedOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+if (allowedOrigins.length > 0) {
+  app.use('/api', (request, response, next) => {
+    const origin = request.headers.origin;
+    if (allowedOrigins.includes('*')) {
+      response.set('Access-Control-Allow-Origin', '*');
+    } else if (origin && allowedOrigins.includes(origin)) {
+      response.set('Access-Control-Allow-Origin', origin);
+      response.set('Vary', 'Origin');
+    }
+    response.set('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+    response.set('Access-Control-Allow-Headers', 'Content-Type');
+    if (request.method === 'OPTIONS') {
+      response.status(204).end();
+      return;
+    }
+    next();
+  });
+}
+
 // A small in-memory sliding-window limiter is sufficient for this single-node
 // guest-room server. Deployments with multiple replicas should use Redis or the
 // edge provider's rate limiter as well.

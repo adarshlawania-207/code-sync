@@ -43,8 +43,10 @@ function editorTheme(theme) {
 }
 
 function syncServerUrl() {
-  // Always use the current origin. Vite proxies /sync to the Node server in
-  // development; production can use the same path on its sync host.
+  const configured = (import.meta.env.VITE_WS_URL || '').trim().replace(/\/+$/, '');
+  if (configured) return configured;
+  // Default to the current origin. Vite proxies /sync to the Node server in
+  // development; single-host production serves /sync from the same origin.
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   return `${protocol}//${window.location.host}/sync`;
 }
